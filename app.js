@@ -1,6 +1,6 @@
 // ===== CẤU HÌNH SUPABASE =====
 const SUPABASE_URL = "https://twnskknrsrvxlaciuubh.supabase.co";
-const SUPABASE_ANON_KEY = "DAN_ANON_PUBLIC_KEY_CUA_BAN_VAO_DAY";
+const SUPABASE_ANON_KEY = "sb_publishable_hKkNLnOeNDddA0f0iudroA__ezcU4MV"; //"DAN_ANON_PUBLIC_KEY_CUA_BAN_VAO_DAY";
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
