@@ -1,6 +1,6 @@
 // ===== CẤU HÌNH SUPABASE =====
 const SUPABASE_URL = "https://twnskknrsrvxlaciuubh.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_hKkNLnOeNDddA0f0iudroA__ezcU4MV";
+const SUPABASE_ANON_KEY = "DAN_ANON_PUBLIC_KEY_CUA_BAN_VAO_DAY";
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -185,13 +185,12 @@ async function initApp() {
 
   currentProfile = profile;
 
-  // đây là phần thêm vô, nếu bị sai thì xóa đi
+  // Ẩn nút + Đăng bài mới nếu không phải Admin
   const newPostBtn = document.getElementById("openNewPostBtn");
   if (newPostBtn && profile.role !== "admin") {
-  newPostBtn.style.display = "none";
+    newPostBtn.style.display = "none";
   }
 
-  
   document.getElementById("userName").textContent = profile.display_name;
   document.getElementById("welcomeTitle").textContent =
     `Chào ${profile.display_name}! Hôm nay bạn muốn chia sẻ điều gì?`;
@@ -397,10 +396,35 @@ async function loadComments(postId) {
     return;
   }
 
+  const isAdmin = currentProfile?.role === "admin";
+
   list.innerHTML = data.map((c) => `
-    <div class="comment-item">
-      <strong>${escapeHtml(c.profiles?.display_name || "Thành viên")}</strong>
-      <div style="margin-top:2px;">${escapeHtml(c.comment_text)}</div>
+    <div class="comment-item" style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+      <div>
+        <strong>${escapeHtml(c.profiles?.display_name || "Thành viên")}</strong>
+        <div style="margin-top:2px;">${escapeHtml(c.comment_text)}</div>
+      </div>
+      ${(isAdmin || c.user_id === currentUser?.id) ? `
+        <button class="action-link" style="color:#dc2626; font-size:12px; white-space:nowrap;" onclick="deleteComment(${c.id})">
+          Xóa
+        </button>
+      ` : ""}
     </div>
   `).join("");
 }
+
+window.deleteComment = async function (commentId) {
+  if (!confirm("Bạn có chắc muốn xóa bình luận này không?")) return;
+
+  const { error } = await sb
+    .from("comments")
+    .delete()
+    .eq("id", commentId);
+
+  if (error) {
+    alert("Không thể xóa bình luận: " + error.message);
+    return;
+  }
+
+  await loadComments(activePostId);
+};
