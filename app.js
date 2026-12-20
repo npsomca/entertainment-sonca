@@ -1,6 +1,6 @@
 // ===== CẤU HÌNH SUPABASE =====
 const SUPABASE_URL = "https://twnskknrsrvxlaciuubh.supabase.co";
-const SUPABASE_ANON_KEY = "DAN_ANON_PUBLIC_KEY_CUA_BAN_VAO_DAY";
+const SUPABASE_ANON_KEY = "sb_publishable_hKkNLnOeNDddA0f0iudroA__ezcU4MV";
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -10,6 +10,7 @@ let currentUser = null;
 let currentProfile = null;
 let activeCategory = "all";
 let activePostId = null;
+let editingPostId = null; // Lưu ID bài đang sửa
 
 function getEmbedUrl(url) {
   if (!url) return null;
@@ -185,7 +186,6 @@ async function initApp() {
 
   currentProfile = profile;
 
-  // Ẩn nút + Đăng bài mới nếu không phải Admin
   const newPostBtn = document.getElementById("openNewPostBtn");
   if (newPostBtn && profile.role !== "admin") {
     newPostBtn.style.display = "none";
@@ -233,7 +233,6 @@ function renderPosts() {
 
   document.getElementById("postCountPill").textContent = `${filtered.length} bài viết`;
 
-  // Cập nhật câu Status mới nhất lên banner đầu trang
   const dailyStatusEl = document.getElementById("dailyStatus");
   const latestStatus = allPosts.find((p) => p.category === "status");
   if (dailyStatusEl && latestStatus) {
@@ -300,44 +299,99 @@ function bindEvents() {
 
   document.getElementById("searchInput").addEventListener("input", renderPosts);
 
+  // Mở modal Đăng bài mới
   document.getElementById("openNewPostBtn").addEventListener("click", () => {
+    editingPostId = null;
+    document.getElementById("newPostForm").reset();
+    document.querySelector("#newPostModal h3").textContent = "Đăng bài mới";
+    document.getElementById("submitPostBtn").textContent = "Đăng lên Góc Nhỏ";
     document.getElementById("newPostModal").classList.add("open");
   });
 
+  // Đóng modal
   document.querySelectorAll("[data-close]").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.getElementById(btn.dataset.close).classList.remove("open");
     });
   });
 
+  // Nút Sửa bài (chỉ Admin thấy)
+  const editPostBtn = document.getElementById("editPostBtn");
+  if (editPostBtn) {
+    editPostBtn.addEventListener("click", () => {
+      const post = allPosts.find((p) => p.id === activePostId);
+      if (!post) return;
+      editingPostId = post.id;
+
+      document.getElementById("postTitle").value = post.title || "";
+      document.getElementById("postCategory").value = post.category || "tho";
+      document.getElementById("postMediaUrl").value = post.media_url || "";
+      document.getElementById("postContent").value = post.content || "";
+
+      document.querySelector("#newPostModal h3").textContent = "Chỉnh sửa bài viết";
+      document.getElementById("submitPostBtn").textContent = "Lưu thay đổi";
+
+      document.getElementById("detailModal").classList.remove("open");
+      document.getElementById("newPostModal").classList.add("open");
+    });
+  }
+
+  // Nút Xóa bài (chỉ Admin thấy)
+  const deletePostBtn = document.getElementById("deletePostBtn");
+  if (deletePostBtn) {
+    deletePostBtn.addEventListener("click", async () => {
+      if (!activePostId) return;
+      if (!confirm("Bạn có chắc muốn xóa bài viết này khỏi Góc Nhỏ không?")) return;
+
+      const { error } = await sb.from("posts").delete().eq("id", activePostId);
+      if (error) {
+        alert("Không thể xóa bài: " + error.message);
+        return;
+      }
+
+      document.getElementById("detailModal").classList.remove("open");
+      activePostId = null;
+      await loadPosts();
+    });
+  }
+
+  // Submit form: tự phân biệt ĐĂNG MỚI hay LƯU SỬA
   document.getElementById("newPostForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = document.getElementById("submitPostBtn");
     btn.disabled = true;
-    btn.textContent = "Đang đăng...";
+    btn.textContent = editingPostId ? "Đang lưu..." : "Đang đăng...";
 
     const payload = {
       title: document.getElementById("postTitle").value.trim(),
       category: document.getElementById("postCategory").value,
       media_url: document.getElementById("postMediaUrl").value.trim() || null,
-      content: document.getElementById("postContent").value.trim() || null,
-      author_id: currentUser.id
+      content: document.getElementById("postContent").value.trim() || null
     };
 
-    const { error } = await sb.from("posts").insert([payload]);
+    let error;
+    if (editingPostId) {
+      ({ error } = await sb.from("posts").update(payload).eq("id", editingPostId));
+    } else {
+      payload.author_id = currentUser.id;
+      ({ error } = await sb.from("posts").insert([payload]));
+    }
+
     btn.disabled = false;
-    btn.textContent = "Đăng lên Góc Nhỏ";
+    btn.textContent = editingPostId ? "Lưu thay đổi" : "Đăng lên Góc Nhỏ";
 
     if (error) {
-      alert("Không thể đăng bài: " + error.message);
+      alert("Thao tác thất bại: " + error.message);
       return;
     }
 
+    editingPostId = null;
     document.getElementById("newPostForm").reset();
     document.getElementById("newPostModal").classList.remove("open");
     await loadPosts();
   });
 
+  // Gửi bình luận
   document.getElementById("commentForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const input = document.getElementById("commentInput");
@@ -366,6 +420,12 @@ window.openDetail = async function (postId) {
   document.getElementById("detailMeta").textContent =
     `${post.profiles?.display_name || "Thành viên"} • ${formatDate(post.created_at)}`;
   document.getElementById("detailContent").textContent = post.content || "";
+
+  // Hiện nút Sửa / Xóa chỉ cho Admin
+  const adminActions = document.getElementById("detailAdminActions");
+  if (adminActions) {
+    adminActions.style.display = currentProfile?.role === "admin" ? "flex" : "none";
+  }
 
   const mediaBox = document.getElementById("detailMedia");
   const embedUrl = getEmbedUrl(post.media_url);
