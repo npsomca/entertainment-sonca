@@ -97,6 +97,13 @@
         <button class="modal-close" data-close="detailModal">&times;</button>
       </div>
       <div id="detailMeta" class="card-author"></div>
+      
+      //đây là đoạn thêm sau, không chạy thì xóa đi
+      <div id="detailAdminActions" style="display:none; gap:8px; margin-top:10px;">
+      <button type="button" id="editPostBtn" class="btn btn-outline" style="padding:6px 12px; font-size:13px;">✏️ Sửa bài</button>
+      <button type="button" id="deletePostBtn" class="btn btn-outline" style="padding:6px 12px; font-size:13px; color:#dc2626; border-color:#fecaca;">🗑️ Xóa bài</button>
+      </div>
+      
       <div id="detailMedia" style="margin-top: 12px;"></div>
       <div id="detailContent" class="detail-content"></div>
 
