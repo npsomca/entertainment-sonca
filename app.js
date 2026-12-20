@@ -184,6 +184,14 @@ async function initApp() {
   }
 
   currentProfile = profile;
+
+  // đây là phần thêm vô, nếu bị sai thì xóa đi
+  const newPostBtn = document.getElementById("openNewPostBtn");
+  if (newPostBtn && profile.role !== "admin") {
+  newPostBtn.style.display = "none";
+  }
+
+  
   document.getElementById("userName").textContent = profile.display_name;
   document.getElementById("welcomeTitle").textContent =
     `Chào ${profile.display_name}! Hôm nay bạn muốn chia sẻ điều gì?`;
