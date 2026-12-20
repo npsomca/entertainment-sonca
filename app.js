@@ -25,6 +25,7 @@ const CAT_LABELS = {
   truyen: "Truyện ngắn",
   nhac: "Nhạc",
   clip: "Clip hát"
+  status: "Status"
 };
 
 function formatDate(iso) {
@@ -235,6 +236,13 @@ function renderPosts() {
 
   document.getElementById("postCountPill").textContent = `${filtered.length} bài viết`;
 
+  const latestStatus = allPosts.find((p) => p.category === "status");
+  if (latestStatus) {
+  document.getElementById("dailyStatus").textContent =
+    `“${latestStatus.content || latestStatus.title}” — ${latestStatus.profiles?.display_name || "Admin"} (${formatDate(latestStatus.created_at)})`;
+  }
+
+  
   if (filtered.length === 0) {
     postsGrid.innerHTML = `<div class="empty-state">Chưa có bài viết nào ở mục này. Hãy là người đầu tiên đăng bài nhé!</div>`;
     return;
