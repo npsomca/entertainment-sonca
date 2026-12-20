@@ -38,15 +38,42 @@ function escapeHtml(str = "") {
 }
 
 // ===================================================
-// 1. LOGIC TRANG ĐĂNG NHẬP (login.html)
+// 1. LOGIC TRANG ĐĂNG NHẬP & ĐĂNG KÝ (login.html)
 // ===================================================
 const loginForm = document.getElementById("loginForm");
-if (loginForm) {
+const signupForm = document.getElementById("signupForm");
+
+if (loginForm && signupForm) {
+  const tabLogin = document.getElementById("tabLogin");
+  const tabSignup = document.getElementById("tabSignup");
+  const errBox = document.getElementById("loginError");
+  const okBox = document.getElementById("loginSuccess");
+
+  // Chuyển đổi giữa tab Đăng nhập và Đăng ký
+  tabLogin.addEventListener("click", () => {
+    tabLogin.classList.add("active");
+    tabSignup.classList.remove("active");
+    loginForm.style.display = "block";
+    signupForm.style.display = "none";
+    errBox.style.display = "none";
+    okBox.style.display = "none";
+  });
+
+  tabSignup.addEventListener("click", () => {
+    tabSignup.classList.add("active");
+    tabLogin.classList.remove("active");
+    signupForm.style.display = "block";
+    loginForm.style.display = "none";
+    errBox.style.display = "none";
+    okBox.style.display = "none";
+  });
+
+  // Xử lý Đăng nhập
   loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const errBox = document.getElementById("loginError");
     const btn = document.getElementById("loginBtn");
     errBox.style.display = "none";
+    okBox.style.display = "none";
     btn.disabled = true;
     btn.textContent = "Đang kiểm tra...";
 
@@ -62,7 +89,6 @@ if (loginForm) {
       return;
     }
 
-    // Kiểm tra quyền duyệt trong bảng profiles
     const { data: profile, error: profErr } = await sb
       .from("profiles")
       .select("*")
@@ -78,7 +104,62 @@ if (loginForm) {
       return;
     }
 
+    // Kiểm tra hạn 30 ngày nếu không phải gói trọn đời
+    if (profile.plan !== "lifetime" && profile.expires_at && new Date() > new Date(profile.expires_at)) {
+      await sb.auth.signOut();
+      errBox.textContent = "Tài khoản dùng thử 30 ngày đã hết hạn. Vui lòng liên hệ Admin để nâng cấp trọn đời!";
+      errBox.style.display = "block";
+      btn.disabled = false;
+      btn.textContent = "Đăng nhập";
+      return;
+    }
+
+    // Ghi nhận thời điểm đăng nhập mới nhất
+    await sb.from("profiles")
+      .update({ last_login_at: new Date().toISOString() })
+      .eq("id", data.user.id);
+
     window.location.href = "index.html";
+  });
+
+  // Xử lý Đăng ký mới (tự động cấp 30 ngày)
+  signupForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("signupBtn");
+    errBox.style.display = "none";
+    okBox.style.display = "none";
+    btn.disabled = true;
+    btn.textContent = "Đang tạo tài khoản...";
+
+    const displayName = document.getElementById("signupName").value.trim();
+    const email = document.getElementById("signupEmail").value.trim();
+    const password = document.getElementById("signupPassword").value;
+
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { display_name: displayName }
+      }
+    });
+
+    btn.disabled = false;
+    btn.textContent = "Tạo tài khoản dùng thử 30 ngày";
+
+    if (error) {
+      errBox.textContent = "Không thể đăng ký: " + error.message;
+      errBox.style.display = "block";
+      return;
+    }
+
+    // Nếu tắt Confirm email trên Supabase thì session có luôn -> vào thẳng trang chính
+    if (data.session) {
+      window.location.href = "index.html";
+    } else {
+      okBox.textContent = "Đăng ký thành công! Vui lòng kiểm tra email xác nhận trước khi đăng nhập.";
+      okBox.style.display = "block";
+      signupForm.reset();
+    }
   });
 }
 
