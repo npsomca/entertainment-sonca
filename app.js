@@ -1,17 +1,16 @@
 // ===== CẤU HÌNH SUPABASE =====
 const SUPABASE_URL = "https://twnskknrsrvxlaciuubh.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_hKkNLnOeNDddA0f0iudroA__ezcU4MV"; //"DAN_ANON_PUBLIC_KEY_CUA_BAN_VAO_DAY";
+const SUPABASE_ANON_KEY = "sb_publishable_hKkNLnOeNDddA0f0iudroA__ezcU4MV";
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// Biến lưu trữ tạm trong bộ nhớ để lọc cực nhanh
+// Biến lưu trữ tạm trong bộ nhớ
 let allPosts = [];
 let currentUser = null;
 let currentProfile = null;
 let activeCategory = "all";
 let activePostId = null;
 
-// Hàm chuyển link YouTube thường thành link nhúng Embed
 function getEmbedUrl(url) {
   if (!url) return null;
   const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/);
@@ -23,9 +22,9 @@ const CAT_LABELS = {
   tho: "Thơ",
   van: "Văn",
   truyen: "Truyện ngắn",
+  status: "Status",
   nhac: "Nhạc",
   clip: "Clip hát"
-  status: "Status"
 };
 
 function formatDate(iso) {
@@ -50,7 +49,6 @@ if (loginForm && signupForm) {
   const errBox = document.getElementById("loginError");
   const okBox = document.getElementById("loginSuccess");
 
-  // Chuyển đổi giữa tab Đăng nhập và Đăng ký
   tabLogin.addEventListener("click", () => {
     tabLogin.classList.add("active");
     tabSignup.classList.remove("active");
@@ -69,7 +67,6 @@ if (loginForm && signupForm) {
     okBox.style.display = "none";
   });
 
-  // Xử lý Đăng nhập
   loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = document.getElementById("loginBtn");
@@ -105,7 +102,6 @@ if (loginForm && signupForm) {
       return;
     }
 
-    // Kiểm tra hạn 30 ngày nếu không phải gói trọn đời
     if (profile.plan !== "lifetime" && profile.expires_at && new Date() > new Date(profile.expires_at)) {
       await sb.auth.signOut();
       errBox.textContent = "Tài khoản dùng thử 30 ngày đã hết hạn. Vui lòng liên hệ Admin để nâng cấp trọn đời!";
@@ -115,7 +111,6 @@ if (loginForm && signupForm) {
       return;
     }
 
-    // Ghi nhận thời điểm đăng nhập mới nhất
     await sb.from("profiles")
       .update({ last_login_at: new Date().toISOString() })
       .eq("id", data.user.id);
@@ -123,7 +118,6 @@ if (loginForm && signupForm) {
     window.location.href = "index.html";
   });
 
-  // Xử lý Đăng ký mới (tự động cấp 30 ngày)
   signupForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = document.getElementById("signupBtn");
@@ -139,9 +133,7 @@ if (loginForm && signupForm) {
     const { data, error } = await sb.auth.signUp({
       email,
       password,
-      options: {
-        data: { display_name: displayName }
-      }
+      options: { data: { display_name: displayName } }
     });
 
     btn.disabled = false;
@@ -153,7 +145,6 @@ if (loginForm && signupForm) {
       return;
     }
 
-    // Nếu tắt Confirm email trên Supabase thì session có luôn -> vào thẳng trang chính
     if (data.session) {
       window.location.href = "index.html";
     } else {
@@ -173,7 +164,6 @@ if (postsGrid) {
 }
 
 async function initApp() {
-  // Bảo vệ trang: chưa đăng nhập -> đẩy về login.html
   const { data: { session } } = await sb.auth.getSession();
   if (!session) {
     window.location.href = "login.html";
@@ -236,13 +226,14 @@ function renderPosts() {
 
   document.getElementById("postCountPill").textContent = `${filtered.length} bài viết`;
 
+  // Cập nhật câu Status mới nhất lên banner đầu trang
+  const dailyStatusEl = document.getElementById("dailyStatus");
   const latestStatus = allPosts.find((p) => p.category === "status");
-  if (latestStatus) {
-  document.getElementById("dailyStatus").textContent =
-    `“${latestStatus.content || latestStatus.title}” — ${latestStatus.profiles?.display_name || "Admin"} (${formatDate(latestStatus.created_at)})`;
+  if (dailyStatusEl && latestStatus) {
+    dailyStatusEl.textContent =
+      `“${latestStatus.content || latestStatus.title}” — ${latestStatus.profiles?.display_name || "Admin"} (${formatDate(latestStatus.created_at)})`;
   }
 
-  
   if (filtered.length === 0) {
     postsGrid.innerHTML = `<div class="empty-state">Chưa có bài viết nào ở mục này. Hãy là người đầu tiên đăng bài nhé!</div>`;
     return;
@@ -286,13 +277,11 @@ function renderPosts() {
 }
 
 function bindEvents() {
-  // Đăng xuất
   document.getElementById("logoutBtn").addEventListener("click", async () => {
     await sb.auth.signOut();
     window.location.href = "login.html";
   });
 
-  // Lọc chuyên mục
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -302,10 +291,8 @@ function bindEvents() {
     });
   });
 
-  // Tìm kiếm nhanh
   document.getElementById("searchInput").addEventListener("input", renderPosts);
 
-  // Mở / đóng Modal
   document.getElementById("openNewPostBtn").addEventListener("click", () => {
     document.getElementById("newPostModal").classList.add("open");
   });
@@ -316,7 +303,6 @@ function bindEvents() {
     });
   });
 
-  // Gửi bài mới
   document.getElementById("newPostForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = document.getElementById("submitPostBtn");
@@ -345,7 +331,6 @@ function bindEvents() {
     await loadPosts();
   });
 
-  // Gửi bình luận
   document.getElementById("commentForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const input = document.getElementById("commentInput");
@@ -365,7 +350,6 @@ function bindEvents() {
   });
 }
 
-// Mở modal xem chi tiết bài & bình luận
 window.openDetail = async function (postId) {
   const post = allPosts.find((p) => p.id === postId);
   if (!post) return;
