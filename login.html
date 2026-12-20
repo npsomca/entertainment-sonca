@@ -14,8 +14,15 @@
       <p>Không gian giải trí &amp; sáng tác nội bộ</p>
     </div>
 
-    <div id="loginError" class="alert-error"></div>
+    <div class="tabs" style="margin-bottom: 18px; justify-content: center;">
+      <button type="button" class="tab-btn active" id="tabLogin">Đăng nhập</button>
+      <button type="button" class="tab-btn" id="tabSignup">Đăng ký (30 ngày)</button>
+    </div>
 
+    <div id="loginError" class="alert-error"></div>
+    <div id="loginSuccess" style="display:none; background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4; padding:10px 12px; border-radius:8px; font-size:13px; margin-bottom:16px;"></div>
+
+    <!-- Form Đăng nhập -->
     <form id="loginForm">
       <div class="form-group">
         <label for="email">Email thành viên</label>
@@ -29,6 +36,28 @@
 
       <button type="submit" id="loginBtn" class="btn btn-primary btn-full">
         Đăng nhập
+      </button>
+    </form>
+
+    <!-- Form Đăng ký -->
+    <form id="signupForm" style="display: none;">
+      <div class="form-group">
+        <label for="signupName">Tên hiển thị</label>
+        <input type="text" id="signupName" class="form-control" placeholder="VD: Minh Quân" required />
+      </div>
+
+      <div class="form-group">
+        <label for="signupEmail">Email</label>
+        <input type="email" id="signupEmail" class="form-control" placeholder="ten@email.com" required />
+      </div>
+
+      <div class="form-group">
+        <label for="signupPassword">Mật khẩu (tối thiểu 6 ký tự)</label>
+        <input type="password" id="signupPassword" class="form-control" placeholder="Tạo mật khẩu" minlength="6" required />
+      </div>
+
+      <button type="submit" id="signupBtn" class="btn btn-primary btn-full">
+        Tạo tài khoản dùng thử 30 ngày
       </button>
     </form>
   </div>
