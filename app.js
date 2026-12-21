@@ -203,7 +203,7 @@ async function initApp() {
 async function loadPosts() {
   const { data, error } = await sb
     .from("posts")
-    .select("*, profiles(display_name)")
+    .select("*, profiles(display_name), comments(count)")
     .order("is_pinned", { ascending: false })
     .order("created_at", { ascending: false });
 
@@ -262,6 +262,7 @@ function renderPosts() {
     const catName = CAT_LABELS[p.category] || p.category;
     const isPoem = p.category === "tho" ? "is-poem" : "";
     const embedUrl = getEmbedUrl(p.media_url);
+    const commentCount = p.comments?.[0]?.count || 0;
     const seriesBadge = (p.series_title && p.chapter_number)
       ? `<div class="series-tag">📖 ${escapeHtml(p.series_title)} &bull; Chương ${p.chapter_number}</div>`
       : (p.series_title ? `<div class="series-tag">📖 ${escapeHtml(p.series_title)}</div>` : "");
@@ -288,7 +289,9 @@ function renderPosts() {
         ${p.content ? `<div class="card-snippet ${isPoem}">${escapeHtml(p.content)}</div>` : ""}
         <div class="card-footer">
           <div class="card-actions">
-            <button class="action-link" onclick="openDetail(${p.id})">💬 Bình luận</button>
+            <button class="action-link" onclick="openDetail(${p.id})">
+              💬 ${commentCount > 0 ? `${commentCount} bình luận` : "Bình luận"}
+            </button>
           </div>
           <button class="action-link" onclick="openDetail(${p.id})">Xem chi tiết &rarr;</button>
         </div>
@@ -440,6 +443,13 @@ function bindEvents() {
     if (!error) {
       input.value = "";
       await loadComments(activePostId);
+
+      // Cập nhật số đếm bình luận ngay trên thẻ bài viết
+      const targetPost = allPosts.find((p) => p.id === activePostId);
+      if (targetPost) {
+        targetPost.comments = [{ count: (targetPost.comments?.[0]?.count || 0) + 1 }];
+        renderPosts();
+      }
     }
   });
 }
@@ -548,4 +558,12 @@ window.deleteComment = async function (commentId) {
   }
 
   await loadComments(activePostId);
+
+  // Cập nhật số đếm bình luận ngay trên thẻ bài viết
+  const targetPost = allPosts.find((p) => p.id === activePostId);
+  if (targetPost) {
+    const current = targetPost.comments?.[0]?.count || 0;
+    targetPost.comments = [{ count: Math.max(0, current - 1) }];
+    renderPosts();
+  }
 };
