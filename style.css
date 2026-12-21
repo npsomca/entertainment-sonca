@@ -314,11 +314,24 @@ textarea.form-control {
   font-weight: 600;
 }
 
-.badge-tho    { background: #fef3c7; color: #b45309; }
-.badge-van    { background: #dcfce7; color: #15803d; }
-.badge-truyen { background: #e0f2fe; color: #0369a1; }
-.badge-nhac   { background: #ede9fe; color: #6d28d9; }
-.badge-clip   { background: #ccfbf1; color: #0f766e; }
+.badge-tho        { background: #fef3c7; color: #b45309; }
+.badge-van        { background: #dcfce7; color: #15803d; }
+.badge-truyen     { background: #e0f2fe; color: #0369a1; }
+.badge-truyen_dai { background: #fce7f3; color: #be185d; }
+.badge-nhac       { background: #ede9fe; color: #6d28d9; }
+.badge-clip       { background: #ccfbf1; color: #0f766e; }
+
+.series-tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--accent-soft);
+  border: 1px solid #ccfbf1;
+  padding: 3px 8px;
+  border-radius: 6px;
+  display: inline-block;
+  align-self: flex-start;
+}
 
 .card-title {
   font-size: 17px;
@@ -451,6 +464,21 @@ textarea.form-control {
   line-height: 1.7;
   font-size: 15px;
   margin: 14px 0;
+}
+
+.chapter-nav {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chapter-nav-buttons {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .comments-section {
