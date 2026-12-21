@@ -23,6 +23,7 @@ const CAT_LABELS = {
   tho: "Thơ",
   van: "Văn",
   truyen: "Truyện ngắn",
+  truyen_dai: "Truyện dài",
   status: "Status",
   nhac: "Nhạc",
   clip: "Clip hát"
@@ -218,15 +219,25 @@ async function loadPosts() {
 function renderPosts() {
   const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
 
+  // Cập nhật gợi ý tên bộ truyện đã từng đăng
+  const datalist = document.getElementById("seriesSuggestions");
+  if (datalist) {
+    const uniqueSeries = [...new Set(allPosts.map((p) => p.series_title).filter(Boolean))];
+    datalist.innerHTML = uniqueSeries.map((name) => `<option value="${escapeHtml(name)}"></option>`).join("");
+  }
+
   const filtered = allPosts.filter((p) => {
     const matchCat =
       activeCategory === "all" ||
-      (activeCategory === "van" ? (p.category === "van" || p.category === "truyen") : p.category === activeCategory);
+      (activeCategory === "van"
+        ? (p.category === "van" || p.category === "truyen" || p.category === "truyen_dai")
+        : p.category === activeCategory);
     const authorName = p.profiles?.display_name || "";
     const matchSearch =
       !keyword ||
       p.title.toLowerCase().includes(keyword) ||
       (p.content || "").toLowerCase().includes(keyword) ||
+      (p.series_title || "").toLowerCase().includes(keyword) ||
       authorName.toLowerCase().includes(keyword);
     return matchCat && matchSearch;
   });
@@ -251,6 +262,9 @@ function renderPosts() {
     const catName = CAT_LABELS[p.category] || p.category;
     const isPoem = p.category === "tho" ? "is-poem" : "";
     const embedUrl = getEmbedUrl(p.media_url);
+    const seriesBadge = (p.series_title && p.chapter_number)
+      ? `<div class="series-tag">📖 ${escapeHtml(p.series_title)} &bull; Chương ${p.chapter_number}</div>`
+      : (p.series_title ? `<div class="series-tag">📖 ${escapeHtml(p.series_title)}</div>` : "");
 
     let mediaHtml = "";
     if (embedUrl && (p.category === "clip" || p.category === "nhac")) {
@@ -267,6 +281,7 @@ function renderPosts() {
           <span class="${badgeClass}">${catName}</span>
           ${p.is_pinned ? `<span title="Đã ghim">📌</span>` : ""}
         </div>
+        ${seriesBadge}
         <h3 class="card-title" onclick="openDetail(${p.id})">${escapeHtml(p.title)}</h3>
         <div class="card-author">${author} &bull; ${formatDate(p.created_at)}</div>
         ${mediaHtml}
@@ -299,10 +314,19 @@ function bindEvents() {
 
   document.getElementById("searchInput").addEventListener("input", renderPosts);
 
+  const postCatSelect = document.getElementById("postCategory");
+  const seriesFields = document.getElementById("seriesFields");
+  if (postCatSelect && seriesFields) {
+    postCatSelect.addEventListener("change", () => {
+      seriesFields.style.display = postCatSelect.value === "truyen_dai" ? "block" : "none";
+    });
+  }
+
   // Mở modal Đăng bài mới
   document.getElementById("openNewPostBtn").addEventListener("click", () => {
     editingPostId = null;
     document.getElementById("newPostForm").reset();
+    if (seriesFields) seriesFields.style.display = "none";
     document.querySelector("#newPostModal h3").textContent = "Đăng bài mới";
     document.getElementById("submitPostBtn").textContent = "Đăng lên Góc Nhỏ";
     document.getElementById("newPostModal").classList.add("open");
@@ -327,6 +351,11 @@ function bindEvents() {
       document.getElementById("postCategory").value = post.category || "tho";
       document.getElementById("postMediaUrl").value = post.media_url || "";
       document.getElementById("postContent").value = post.content || "";
+      document.getElementById("postSeriesTitle").value = post.series_title || "";
+      document.getElementById("postChapterNumber").value = post.chapter_number || "";
+      if (seriesFields) {
+        seriesFields.style.display = post.category === "truyen_dai" ? "block" : "none";
+      }
 
       document.querySelector("#newPostModal h3").textContent = "Chỉnh sửa bài viết";
       document.getElementById("submitPostBtn").textContent = "Lưu thay đổi";
@@ -362,11 +391,14 @@ function bindEvents() {
     btn.disabled = true;
     btn.textContent = editingPostId ? "Đang lưu..." : "Đang đăng...";
 
+    const isSeries = document.getElementById("postCategory").value === "truyen_dai";
     const payload = {
       title: document.getElementById("postTitle").value.trim(),
       category: document.getElementById("postCategory").value,
       media_url: document.getElementById("postMediaUrl").value.trim() || null,
-      content: document.getElementById("postContent").value.trim() || null
+      content: document.getElementById("postContent").value.trim() || null,
+      series_title: isSeries ? (document.getElementById("postSeriesTitle").value.trim() || null) : null,
+      chapter_number: isSeries ? (parseInt(document.getElementById("postChapterNumber").value, 10) || null) : null
     };
 
     let error;
@@ -387,6 +419,7 @@ function bindEvents() {
 
     editingPostId = null;
     document.getElementById("newPostForm").reset();
+    if (seriesFields) seriesFields.style.display = "none";
     document.getElementById("newPostModal").classList.remove("open");
     await loadPosts();
   });
@@ -435,6 +468,34 @@ window.openDetail = async function (postId) {
       : `<iframe class="media-embed" src="${escapeHtml(embedUrl)}" allowfullscreen></iframe>`;
   } else {
     mediaBox.innerHTML = "";
+  }
+
+  // Điều hướng chương cho Truyện dài
+  const chapterNav = document.getElementById("chapterNav");
+  if (chapterNav) {
+    if (post.category === "truyen_dai" && post.series_title) {
+      const chapters = allPosts
+        .filter((p) => p.category === "truyen_dai" && p.series_title === post.series_title)
+        .sort((a, b) => (a.chapter_number || 0) - (b.chapter_number || 0));
+
+      const idx = chapters.findIndex((c) => c.id === post.id);
+      const prev = idx > 0 ? chapters[idx - 1] : null;
+      const next = idx < chapters.length - 1 ? chapters[idx + 1] : null;
+
+      chapterNav.style.display = "flex";
+      chapterNav.innerHTML = `
+        <div style="font-size:13px; color:#64748b;">
+          Bộ truyện: <strong>${escapeHtml(post.series_title)}</strong> (Chương ${post.chapter_number || "?"} / ${chapters.length})
+        </div>
+        <div class="chapter-nav-buttons">
+          ${prev ? `<button type="button" class="btn btn-outline" onclick="openDetail(${prev.id})">&larr; Chương ${prev.chapter_number || ""}</button>` : `<span></span>`}
+          ${next ? `<button type="button" class="btn btn-primary" onclick="openDetail(${next.id})">Chương ${next.chapter_number || ""} &rarr;</button>` : `<span></span>`}
+        </div>
+      `;
+    } else {
+      chapterNav.style.display = "none";
+      chapterNav.innerHTML = "";
+    }
   }
 
   document.getElementById("detailModal").classList.add("open");
