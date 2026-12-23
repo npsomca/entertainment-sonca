@@ -536,13 +536,38 @@ async function loadComments(postId) {
         <div style="margin-top:2px;">${escapeHtml(c.comment_text)}</div>
       </div>
       ${(isAdmin || c.user_id === currentUser?.id) ? `
-        <button class="action-link" style="color:#dc2626; font-size:12px; white-space:nowrap;" onclick="deleteComment(${c.id})">
-          Xóa
-        </button>
+        <div style="display:flex; gap:8px; white-space:nowrap;">
+          <button class="action-link" style="font-size:12px;" onclick="editComment(${c.id}, '${encodeURIComponent(c.comment_text)}')">
+            Sửa
+          </button>
+          <button class="action-link" style="color:#dc2626; font-size:12px;" onclick="deleteComment(${c.id})">
+            Xóa
+          </button>
+        </div>
       ` : ""}
     </div>
   `).join("");
 }
+
+window.editComment = async function (commentId, encodedOldText) {
+  const oldText = decodeURIComponent(encodedOldText);
+  const newText = prompt("Sửa nội dung bình luận:", oldText);
+  if (newText === null) return;
+  const trimmed = newText.trim();
+  if (!trimmed) return;
+
+  const { error } = await sb
+    .from("comments")
+    .update({ comment_text: trimmed })
+    .eq("id", commentId);
+
+  if (error) {
+    alert("Không thể sửa bình luận: " + error.message);
+    return;
+  }
+
+  await loadComments(activePostId);
+};
 
 window.deleteComment = async function (commentId) {
   if (!confirm("Bạn có chắc muốn xóa bình luận này không?")) return;
